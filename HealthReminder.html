@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meal & Hydration Reminder</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <style id="app-style">
+    :root {
+      --primary: #4F8BE3;
+      --secondary: #62B6CB;
+      --success: #39A675;
+      --light-bg: #F8F9FA;
+      --dark-text: #2F3542;
+      --light-text: #F8F9FA;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--dark-text);
+      background-color: var(--light-bg);
+    }
+    
+    .app-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .header {
+      padding: 20px 0;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    
+    .card {
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+      border: none;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+    
+    .reminder-card {
+      border-left: 5px solid var(--primary);
+    }
+    
+    .water-reminder {
+      border-left: 5px solid var(--secondary);
+    }
+    
+    .fruit-icon {
+      font-size: 1.5rem;
+      margin-right: 10px;
+      color: #FF9B42;
+    }
+    
+    .water-icon {
+      color: var(--secondary);
+    }
+    
+    .meal-icon {
+      color: var(--primary);
+    }
+    
+    .time-badge {
+      background-color: var(--light-bg);
+      color: var(--dark-text);
+      border-radius: 20px;
+      padding: 5px 15px;
+      font-weight: bold;
+    }
+    
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+    }
+    
+    .btn-success {
+      background-color: var(--success);
+      border-color: var(--success);
+    }
+    
+    .settings-toggle {
+      cursor: pointer;
+    }
+    
+    .notification-option {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    
+    .notification-option label {
+      margin-left: 10px;
+      margin-bottom: 0;
+    }
+    
+    .tab-content {
+      padding: 20px 0;
+    }
+    
+    .form-switch {
+      padding-left: 2.5em;
+    }
+    
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1050;
+    }
+    
+    @media (max-width: 768px) {
+      .card {
+        margin-bottom: 15px;
+      }
+      
+      .app-container {
+        padding: 10px;
+      }
+      
+      .time-badge {
+        font-size: 0.9rem;
+      }
+    }
+    
+    .fruit-tag {
+      background-color: #FFF0DB;
+      color: #FF9B42;
+      border-radius: 20px;
+      padding: 3px 10px;
+      margin-right: 5px;
+      margin-bottom: 5px;
+      display: inline-block;
+      font-size: 0.9rem;
+    }
+    
+    .flatpickr-input {
+      background-color: white !important;
+    }
+    
+    .dropdown-menu {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    
+    .custom-control-input:checked ~ .custom-control-label::before {
+      background-color: var(--primary);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="header">
+      <div class="row align-items-center">
+        <div class="col-md-8">
+          <h1 class="mb-0"><i class="fas fa-apple-alt me-2 text-primary"></i> Meal & Hydration Reminder</h1>
+          <p class="text-muted mt-2">Keep track of your meals and stay hydrated throughout the day</p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+          <button id="settingsToggle" class="btn btn-outline-primary">
+            <i class="fas fa-cog me-2"></i> Settings
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mt-4">
+      <div class="col-12">
+        <div id="dashboardView">
+          <div class="row">
+            <div class="col-md-6">
+              <div class="card reminder-card">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4><i class="fas fa-utensils meal-icon"></i> Today's Meals</h4>
+                    <span id="todayDate" class="badge bg-light text-dark"></span>
+                  </div>
+                  <div class="mb-3 p-3 bg-light rounded">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <h5 class="mb-1">Breakfast</h5>
+                        <p class="mb-0 text-muted">Start your day right</p>
+                      </div>
+                      <span id="breakfastTime" class="time-badge">8:00 AM</span>
+                    </div>
+                  </div>
+                  <div class="mb-0 p-3 bg-light rounded">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div>
+                        <h5 class="mb-1">Lunch</h5>
+                        <p class="mb-0 text-muted">Mid-day energy boost</p>
+                      </div>
+                      <span id="lunchTime" class="time-badge">12:00 PM</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="card water-reminder">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4><i class="fas fa-tint water-icon"></i> Hydration Reminders</h4>
+                    <span class="badge bg-info text-white">Hourly</span>
+                  </div>
+                  
+                  <div id="waterRemindersList" class="list-group list-group-flush">
+                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                      <div>
+                        <h6 class="mb-1">Water + Fruit</h6>
+                        <div>
+                          <span class="fruit-tag"><i class="fas fa-apple-alt me-1"></i> Apple</span>
+                        </div>
+                      </div>
+                      <span class="time-badge">9:00 AM</span>
+                    </div>
+                    
+                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                      <div>
+                        <h6 class="mb-1">Water + Fruit</h6>
+                        <div>
+                          <span class="fruit-tag"><i class="fas fa-lemon me-1"></i> Lemon</span>
+                        </div>
+                      </div>
+                      <span class="time-badge">10:00 AM</span>
+                    </div>
+                    
+                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+                      <div>
+                        <h6 class="mb-1">Water + Fruit</h6>
+                        <div>
+                          <span class="fruit-tag"><i class="fas fa-apple-alt me-1"></i> Berries</span>
+                        </div>
+                      </div>
+                      <span class="time-badge">11:00 AM</span>
+                    </div>
+                  </div>
+                  
+                  <div class="text-center mt-3">
+                    <small class="text-muted">And more throughout the day...</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row mt-3">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-body">
+                  <h4>Quick Actions</h4>
+                  <div class="row mt-3">
+                    <div class="col-md-4">
+                      <button class="btn btn-primary w-100 mb-2" id="testReminderBtn">
+                        <i class="fas fa-bell me-2"></i> Test Reminder Now
+                      </button>
+                    </div>
+                    <div class="col-md-4">
+                      <button class="btn btn-outline-secondary w-100 mb-2" id="resetDefaultsBtn">
+                        <i class="fas fa-redo me-2"></i> Reset to Defaults
+                      </button>
+                    </div>
+                    <div class="col-md-4">
+                      <button class="btn btn-outline-primary w-100 mb-2" id="viewAllRemindersBtn">
+                        <i class="fas fa-calendar-alt me-2"></i> View All Reminders
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="settingsView" style="display: none;">
+          <div class="card">
+            <div class="card-body">
+              <h4 class="card-title mb-4">Reminder Settings</h4>
+              
+              <ul class="nav nav-tabs" id="settingsTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="meals-tab" data-bs-toggle="tab" data-bs-target="#meals" type="button" role="tab" aria-controls="meals" aria-selected="true">Meals</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="hydration-tab" data-bs-toggle="tab" data-bs-target="#hydration" type="button" role="tab" aria-controls="hydration" aria-selected="false">Hydration</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="notifications-tab" data-bs-toggle="tab" data-bs-target="#notifications" type="button" role="tab" aria-controls="notifications" aria-selected="false">Notifications</button>
+                </li>
+              </ul>
+              
+              <div class="tab-content" id="settingsTabContent">
+                <!-- Meals Tab -->
+                <div class="tab-pane fade show active" id="meals" role="tabpanel" aria-labelledby="meals-tab">
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="mb-4">
+                        <div class="form-check form-switch mb-3">
+                          <input class="form-check-input" type="checkbox" id="useDefaultMealTimes" checked>
+                          <label class="form-check-label" for="useDefaultMealTimes">Use Default Meal Times</label>
+                        </div>
+                      </div>
+                      
+                      <div class="mb-3">
+                        <label for="breakfastTimePicker" class="form-label">Breakfast Reminder</label>
+                        <input type="text" class="form-control" id="breakfastTimePicker" placeholder="8:00 AM" disabled>
+                      </div>
+                      
+                      <div class="mb-3">
+                        <label for="lunchTimePicker" class="form-label">Lunch Reminder</label>
+                        <input type="text" class="form-control" id="lunchTimePicker" placeholder="12:00 PM" disabled>
+                      </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                      <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i> Default times are set to 8:00 AM for breakfast and 12:00 PM for lunch.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Hydration Tab -->
+                <div class="tab-pane fade" id="hydration" role="tabpanel" aria-labelledby="hydration-tab">
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="mb-4">
+                        <div class="form-check form-switch mb-3">
+                          <input class="form-check-input" type="checkbox" id="useDefaultHydrationTimes" checked>
+                          <label class="form-check-label" for="useDefaultHydrationTimes">Remind Hourly</label>
+                        </div>
+                      </div>
+                      
+                      <div class="mb-3">
+                        <label for="reminderFrequency" class="form-label">Custom Reminder Frequency (minutes)</label>
+                        <input type="number" class="form-control" id="reminderFrequency" placeholder="60" min="15" max="180" step="15" disabled>
+                      </div>
+                      
+                      <div class="mb-4">
+                        <label class="form-label">Suggested Fruits</label>
+                        <select class="form-select mb-3" id="fruitSelect" disabled>
+                          <option selected>Select a fruit to add...</option>
+                          <option value="Apple">Apple</option>
+                          <option value="Orange">Orange</option>
+                          <option value="Lemon">Lemon</option>
+                          <option value="Lime">Lime</option>
+                          <option value="Berries">Berries</option>
+                          <option value="Watermelon">Watermelon</option>
+                          <option value="Cucumber">Cucumber</option>
+                          <option value="Mint">Mint (herb)</option>
+                          <option value="custom">Add custom...</option>
+                        </select>
+                        
+                        <div id="customFruitInput" class="mb-3" style="display: none;">
+                          <input type="text" class="form-control" id="customFruitName" placeholder="Enter custom fruit name">
+                          <button class="btn btn-sm btn-primary mt-2" id="addCustomFruitBtn">Add</button>
+                        </div>
+                        
+                        <div id="selectedFruits" class="mt-3">
+                          <div class="fruit-tag"><i class="fas fa-apple-alt me-1"></i> Apple <i class="fas fa-times ms-1 remove-fruit" data-fruit="Apple"></i></div>
+                          <div class="fruit-tag"><i class="fas fa-lemon me-1"></i> Lemon <i class="fas fa-times ms-1 remove-fruit" data-fruit="Lemon"></i></div>
+                          <div class="fruit-tag"><i class="fas fa-apple-alt me-1"></i> Berries <i class="fas fa-times ms-1 remove-fruit" data-fruit="Berries"></i></div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                      <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i> Water reminders will be paired with a random fruit from your selection. Adding fruit to water can improve taste and increase water intake.
+                      </div>
+                      
+                      <div class="card bg-light">
+                        <div class="card-body">
+                          <h5 class="card-title">Benefits of Hydration</h5>
+                          <ul class="mb-0">
+                            <li>Improves concentration and cognition</li>
+                            <li>Helps maintain physical performance</li>
+                            <li>Prevents headaches</li>
+                            <li>Supports kidney function</li>
+                            <li>Promotes better skin health</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Notifications Tab -->
+                <div class="tab-pane fade" id="notifications" role="tabpanel" aria-labelledby="notifications-tab">
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="mb-4">
+                        <h5>Notification Channels</h5>
+                        <div class="notification-option">
+                          <input class="form-check-input" type="checkbox" id="inAppNotifications" checked>
+                          <label class="form-check-label" for="inAppNotifications">In-App Notifications</label>
+                        </div>
+                        
+                        <div class="notification-option">
+                          <input class="form-check-input" type="checkbox" id="emailNotifications">
+                          <label class="form-check-label" for="emailNotifications">Email Notifications</label>
+                        </div>
+                        
+                        <div id="emailInputContainer" class="mb-3 mt-3" style="display: none;">
+                          <label for="emailInput" class="form-label">Email Address</label>
+                          <input type="email" class="form-control" id="emailInput" placeholder="your@email.com">
+                        </div>
+                      </div>
+                      
+                      <div class="mb-4">
+                        <h5>Notification Style</h5>
+                        <div class="form-check mb-2">
+                          <input class="form-check-input" type="radio" name="notificationStyle" id="notificationStyleMinimal" checked>
+                          <label class="form-check-label" for="notificationStyleMinimal">
+                            Minimal (text only)
+                          </label>
+                        </div>
+                        <div class="form-check">
+                          <input class="form-check-input" type="radio" name="notificationStyle" id="notificationStyleDetailed">
+                          <label class="form-check-label" for="notificationStyleDetailed">
+                            Detailed (with images)
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                      <div class="mb-4">
+                        <h5>Preview</h5>
+                        <div class="card mb-3">
+                          <div class="card-body">
+                            <div class="d-flex align-items-center">
+                              <i class="fas fa-bell me-3 text-primary" style="font-size: 1.5rem;"></i>
+                              <div>
+                                <h6 class="mb-1">Breakfast Reminder</h6>
+                                <p class="mb-0 small text-muted">It's time for breakfast! Start your day right.</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="card">
+                          <div class="card-body">
+                            <div class="d-flex align-items-center">
+                              <i class="fas fa-tint me-3 text-info" style="font-size: 1.5rem;"></i>
+                              <div>
+                                <h6 class="mb-1">Hydration Reminder</h6>
+                                <p class="mb-0 small text-muted">Time to drink some water with lemon!</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="d-flex justify-content-between mt-4">
+                <button class="btn btn-outline-secondary" id="cancelSettingsBtn">Cancel</button>
+                <button class="btn btn-primary" id="saveSettingsBtn">Save Settings</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Toast Container -->
+  <div class="toast-container">
+    <div class="toast align-items-center" role="alert" aria-live="assertive" aria-atomic="true" id="reminderToast">
+      <div class="d-flex">
+        <div class="toast-body">
+          <div class="d-flex align-items-center">
+            <i class="fas fa-bell me-2 text-primary"></i>
+            <span id="toastMessage">Reminder message will appear here.</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+    
+    <div class="toast align-items-center text-bg-success" role="alert" aria-live="assertive" aria-atomic="true" id="savedToast">
+      <div class="d-flex">
+        <div class="toast-body">
+          <div class="d-flex align-items-center">
+            <i class="fas fa-check-circle me-2"></i>
+            <span>Settings saved successfully!</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script id="app-script">
+    document.addEventListener('DOMContentLoaded', function() {
+      // Initialize date display
+      const today = new Date();
+      const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      document.getElementById('todayDate').textContent = today.toLocaleDateString('en-US', dateOptions);
+      
+      // Initialize time pickers
+      const breakfastTimePicker = flatpickr('#breakfastTimePicker', {
+        enableTime: true,
+        noCalendar: true,
+        dateFormat: "h:i K",
+        defaultDate: "08:00",
+        time_24hr: false
+      });
+      
+      const lunchTimePicker = flatpickr('#lunchTimePicker', {
+        enableTime: true,
+        noCalendar: true,
+        dateFormat: "h:i K",
+        defaultDate: "12:00",
+        time_24hr: false
+      });
+      
+      // Settings toggle handlers
+      document.getElementById('settingsToggle').addEventListener('click', function() {
+        document.getElementById('dashboardView').style.display = 'none';
+        document.getElementById('settingsView').style.display = 'block';
+      });
+      
+      document.getElementById('cancelSettingsBtn').addEventListener('click', function() {
+        document.getElementById('settingsView').style.display = 'none';
+        document.getElementById('dashboardView').style.display = 'block';
+      });
+      
+      // Default time toggle handler
+      document.getElementById('useDefaultMealTimes').addEventListener('change', function() {
+        const isChecked = this.checked;
+        document.getElementById('breakfastTimePicker').disabled = isChecked;
+        document.getElementById('lunchTimePicker').disabled = isChecked;
+      });
+      
+      // Default hydration time toggle handler
+      document.getElementById('useDefaultHydrationTimes').addEventListener('change', function() {
+        const isChecked = this.checked;
+        document.getElementById('reminderFrequency').disabled = isChecked;
+        document.getElementById('fruitSelect').disabled = isChecked;
+      });
+      
+      // Email notification toggle handler
+      document.getElementById('emailNotifications').addEventListener('change', function() {
+        const isChecked = this.checked;
+        document.getElementById('emailInputContainer').style.display = isChecked ? 'block' : 'none';
+      });
+      
+      // Fruit selection handler
+      document.getElementById('fruitSelect').addEventListener('change', function() {
+        if (this.value === 'custom') {
+          document.getElementById('customFruitInput').style.display = 'block';
+        } else if (this.value !== 'Select a fruit to add...') {
+          // In a real implementation, this would add the fruit
+          document.getElementById('customFruitInput').style.display = 'none';
+        }
+      });
+      
+      // Save settings handler
+      document.getElementById('saveSettingsBtn').addEventListener('click', function() {
+        // In a real implementation, this would save the settings to localStorage
+        const savedToast = new bootstrap.Toast(document.getElementById('savedToast'));
+        savedToast.show();
+        
+        // Update dashboard with selected values
+        if (!document.getElementById('useDefaultMealTimes').checked) {
+          document.getElementById('breakfastTime').textContent = breakfastTimePicker.input.value;
+          document.getElementById('lunchTime').textContent = lunchTimePicker.input.value;
+        }
+        
+        document.getElementById('settingsView').style.display = 'none';
+        document.getElementById('dashboardView').style.display = 'block';
+      });
+      
+      // Test reminder button handler
+      document.getElementById('testReminderBtn').addEventListener('click', function() {
+        const toastEl = document.getElementById('reminderToast');
+        document.getElementById('toastMessage').textContent = "It's time to drink water with lemon!";
+        const toast = new bootstrap.Toast(toastEl);
+        toast.show();
+      });
+      
+      // Reset defaults button handler
+      document.getElementById('resetDefaultsBtn').addEventListener('click', function() {
+        // In a real implementation, this would reset to default values
+        document.getElementById('breakfastTime').textContent = "8:00 AM";
+        document.getElementById('lunchTime').textContent = "12:00 PM";
+        
+        const toastEl = document.getElementById('savedToast');
+        const toast = new bootstrap.Toast(toastEl);
+        toast.show();
+      });
+
+      // For demo purposes - handle removal of fruit tags
+      document.querySelectorAll('.remove-fruit').forEach(element => {
+        element.addEventListener('click', function(e) {
+          e.preventDefault();
+          // In a real implementation, this would remove the fruit
+          // For this demo, we'll just leave them as is
+        });
+      });
+      
+      // Initialize tooltips
+      const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+      tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+      });
+    });
+  </script>
+</body>
+</html>
